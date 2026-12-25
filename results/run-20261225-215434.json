@@ -1,0 +1,19 @@
+{
+  "timestamp": "20261225-215434",
+  "exit_status": 0,
+  "ues": 10,
+  "registration_ms": {
+    "min": 79.0,
+    "median": 111.0,
+    "max": 150.0,
+    "n": 10
+  },
+  "ping_loss_percent": 0.0,
+  "ping_rtt_ms": {
+    "min": 13.627,
+    "avg": 13.812,
+    "max": 13.967
+  },
+  "throughput_uplink_mbps": 424.3,
+  "throughput_downlink_mbps": 465.7
+}
