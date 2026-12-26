@@ -1,0 +1,11 @@
+{
+  "timestamp": "20261226-005003",
+  "exit_status": 0,
+  "restart_amf": {
+    "pod_ready_s": 5.7,
+    "max_gap_s": 0.2,
+    "recovered_alone": true,
+    "n2_up": false,
+    "reattach_s": 39.8
+  }
+}

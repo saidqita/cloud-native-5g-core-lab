@@ -1,0 +1,30 @@
+{
+  "timestamp": "20261226-010141",
+  "exit_status": 0,
+  "restart_upf": {
+    "pod_ready_s": 6.8,
+    "max_gap_s": 80.0,
+    "recovered_alone": false,
+    "n2_up": true,
+    "reattach_s": 5.3
+  },
+  "restart_smf": {
+    "pod_ready_s": 6.8,
+    "max_gap_s": 0.2,
+    "recovered_alone": true,
+    "n2_up": true
+  },
+  "restart_amf": {
+    "pod_ready_s": 6.7,
+    "max_gap_s": 0.2,
+    "recovered_alone": true,
+    "n2_up": false,
+    "reattach_s": 36.3
+  },
+  "restart_nrf": {
+    "pod_ready_s": 15.5,
+    "max_gap_s": 0.2,
+    "recovered_alone": true,
+    "n2_up": true
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "timestamp": "20261225-235732",
+  "exit_status": 0,
+  "restart_upf": {
+    "pod_ready_s": 6.8,
+    "max_gap_s": 80.0,
+    "recovered_alone": false,
+    "reattach_s": 5.2
+  },
+  "restart_smf": {
+    "pod_ready_s": 6.8,
+    "max_gap_s": 0.2,
+    "recovered_alone": true
+  },
+  "restart_amf": {
+    "pod_ready_s": 6.7,
+    "max_gap_s": 0.2,
+    "recovered_alone": true
+  },
+  "restart_nrf": {
+    "pod_ready_s": 15.5,
+    "max_gap_s": 0.2,
+    "recovered_alone": true
+  }
+}
