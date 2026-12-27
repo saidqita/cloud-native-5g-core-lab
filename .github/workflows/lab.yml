@@ -1,0 +1,77 @@
+# Builds the lab from scratch on a GitHub runner (kind instead of k3s) and runs the normal test suite.
+# Tool versions follow the CI in Gradiant's 5g-charts repo.
+name: 5G lab end-to-end
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: azure/setup-helm@v5
+        with:
+          version: v4.3.0
+
+      - name: Create a Kubernetes cluster (kind)
+        uses: helm/kind-action@v1.15.0
+        with:
+          cluster_name: 5g-lab
+          version: v0.33.0
+          node_image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+          kubectl_version: v1.37.0
+          wait: 120s
+
+      - name: Install the 5G core
+        run: |
+          helm upgrade --install open5gs oci://registry-1.docker.io/gradiantcharts/open5gs \
+            --version 2.4.1 --namespace open5gs --create-namespace \
+            --values helm/open5gs-values.yaml --wait --timeout 15m
+
+      - name: Install the simulated gNB and phones
+        run: |
+          helm upgrade --install ueransim-gnb oci://registry-1.docker.io/gradiantcharts/ueransim-gnb \
+            --version 0.2.6 --namespace open5gs \
+            --values helm/ueransim-values.yaml --wait --timeout 10m
+
+      - name: Start the iperf3 server
+        # hosted runners may block ping to the internet, so the ping test uses this pod instead
+        run: |
+          kubectl apply -f k8s/iperf3-server.yaml
+          kubectl -n open5gs rollout status deployment/iperf3-server --timeout=180s
+          echo "PING_TARGET=$(kubectl -n open5gs get pod -l app.kubernetes.io/name=iperf3-server -o jsonpath='{.items[0].status.podIP}')" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Run the test suite
+        run: |
+          pip install -r tests/requirements.txt
+          pytest tests -v --ues 2 --junitxml=results/junit.xml
+
+      - name: Collect diagnostics
+        if: failure()
+        run: |
+          mkdir -p results/diagnostics
+          kubectl -n open5gs get pods -o wide > results/diagnostics/pods.txt 2>&1 || true
+          kubectl -n open5gs get events --sort-by=.lastTimestamp > results/diagnostics/events.txt 2>&1 || true
+          for d in ueransim-gnb ueransim-gnb-ues open5gs-amf open5gs-smf open5gs-upf; do
+            kubectl -n open5gs logs deployment/$d --tail=300 > results/diagnostics/$d.log 2>&1 || true
+          done
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: results/
