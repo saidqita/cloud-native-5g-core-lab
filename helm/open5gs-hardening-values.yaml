@@ -1,0 +1,3 @@
+# Load the WebUI's SECRET_KEY and JWT_SECRET_KEY from the Secret webui-secrets instead of the public defaults
+webui:
+  extraEnvVarsSecret: webui-secrets

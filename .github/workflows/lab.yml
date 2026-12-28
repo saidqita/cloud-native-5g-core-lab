@@ -56,6 +56,7 @@ jobs:
 
       - name: Run the test suite
         run: |
+          rm -f results/run-*.json
           pip install -r tests/requirements.txt
           pytest tests -v --ues 2 --junitxml=results/junit.xml
 

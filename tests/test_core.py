@@ -41,7 +41,8 @@ def test_every_phone_registers_and_gets_a_session(ue_count):
 def test_every_phone_has_a_tunnel_address(ue_count):
     addresses = []
     for i in range(ue_count):
-        out = ue_exec("ip", "-4", "-o", "addr", "show", f"uesimtun{i}")
+        # right after a phone restart the tunnel can take a moment to appear
+        out = wait_for(lambda: ue_exec("ip", "-4", "-o", "addr", "show", f"uesimtun{i}", check=False), timeout=60)
         match = re.search(r"inet (10\.45\.\d+\.\d+)/", out)
         assert match, f"uesimtun{i} has no 10.45.x.x address: {out!r}"
         addresses.append(match.group(1))

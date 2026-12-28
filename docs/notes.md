@@ -18,3 +18,5 @@ SMF restart: no data loss in run 1, a 70 s outage in run 2. Cause not found yet.
 are never removed from the UPF (session count went 2, 4, 6).
 AMF re-attach in run 2 did not finish within 180 s, but a second re-attach worked right away.
 No errors in the AMF log. Still open.
+
+README badge: ![5G lab end-to-end](https://github.com/saidqita/cloud-native-5g-core-lab/actions/workflows/lab.yml/badge.svg)

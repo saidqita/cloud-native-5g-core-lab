@@ -1,0 +1,155 @@
+# Phase 5: deny all incoming traffic in open5gs, then allow only the 5G interfaces each function needs.
+# Remove them all with: kubectl delete -f k8s/networkpolicies.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: open5gs
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+# SBI (HTTP/2, TCP 7777): only control-plane functions may call each other
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-sbi-between-core-functions
+  namespace: open5gs
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app.kubernetes.io/name, operator: In, values: [amf, ausf, bsf, nrf, nssf, pcf, scp, smf, udm, udr]}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - {key: app.kubernetes.io/name, operator: In, values: [amf, ausf, bsf, nrf, nssf, pcf, scp, smf, udm, udr]}
+      ports:
+        - {protocol: TCP, port: 7777}
+---
+# MongoDB (TCP 27017): only the components that store subscriber data
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-mongodb-from-data-users
+  namespace: open5gs
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: mongodb}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - {key: app.kubernetes.io/name, operator: In, values: [udr, pcf, scp, webui]}
+        - podSelector:
+            matchLabels: {app.kubernetes.io/component: populate}
+      ports:
+        - {protocol: TCP, port: 27017}
+---
+# N2 (NGAP over SCTP 38412): only the gNB may reach the AMF's RAN side.
+# No port is listed, so the rule works even where the policy engine has no SCTP port matching.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-n2-from-gnb
+  namespace: open5gs
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: amf}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: ueransim-gnb, app.kubernetes.io/component: gnb}
+---
+# UPF: N4 (PFCP, UDP 8805) from the SMF, N3 (GTP-U, UDP 2152) from the gNB
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-upf-n3-n4
+  namespace: open5gs
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: upf}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: smf}
+      ports:
+        - {protocol: UDP, port: 8805}
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: ueransim-gnb, app.kubernetes.io/component: gnb}
+      ports:
+        - {protocol: UDP, port: 2152}
+---
+# SMF: N4 (PFCP, UDP 8805) from the UPF
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-smf-n4-from-upf
+  namespace: open5gs
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: smf}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: upf}
+      ports:
+        - {protocol: UDP, port: 8805}
+---
+# gNB: simulated radio from the phones, downlink N3 (GTP-U, UDP 2152) from the UPF
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-gnb-radio-and-n3
+  namespace: open5gs
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: ueransim-gnb, app.kubernetes.io/component: gnb}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: ueransim-gnb, app.kubernetes.io/component: ues}
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: upf}
+      ports:
+        - {protocol: UDP, port: 2152}
+---
+# Phones: simulated radio from the gNB
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ues-radio-from-gnb
+  namespace: open5gs
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: ueransim-gnb, app.kubernetes.io/component: ues}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: ueransim-gnb, app.kubernetes.io/component: gnb}
+---
+# iperf3 test server: only phone traffic, which arrives from the UPF after NAT.
+# No port is listed, so ping also works when PING_TARGET points at this pod (iperf3 itself uses TCP 5201).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-iperf3-from-upf
+  namespace: open5gs
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: iperf3-server}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: upf}

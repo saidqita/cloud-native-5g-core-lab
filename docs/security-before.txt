@@ -1,0 +1,8 @@
+{
+  imsi: '999700000000001',
+  security: {
+    k: '465B5CE8B199B49FAA5F0A2EE238A6BC',
+    opc: 'E8ED289DEBA952E4283B54E88E6183CA'
+  }
+}
+{"validityPeriod":30,"nfInstances":[{"nfInstanceId":"85eadae2-024f-41f2-bfeb-1536e47e7bce","nfType":"UDM","nfStatus":"REGISTERED","heartBeatTimer":10,"plmnList":[{"mcc":"999","mnc":"70"}],"ipv4Addresses":["10.42.0.192"],"allowedNfTypes":["SCP","AMF","SMF","AUSF"],"priority":0,"capacity":100,"load":0,"nfServices":[{"serviceInstanceId":"86547970-024f-41f2-bfeb-1536e47e7bce","serviceName":"nudm-ueau"
